@@ -8,7 +8,8 @@
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB.svg)
 ![Model](https://img.shields.io/badge/model-2.3%20MB-success.svg)
 ![Speed](https://img.shields.io/badge/speed-2--4%20ms%20%2F%20text-orange.svg)
-![Inference](https://img.shields.io/badge/inference-NumPy%20only-013243.svg)
+![Inference](https://img.shields.io/badge/inference-NumPy%20or%20pure%20JS-013243.svg)
+![Browser](https://img.shields.io/badge/browser-pure%20JS%20%C2%B7%202.8%20MB%20%C2%B7%20offline-brightgreen.svg)
 ![Tests](https://img.shields.io/badge/tests-46%20passed-brightgreen.svg)
 
 Free text · footers · forms · JSON · JSON-LD · mixed blobs — no LLM, no PyTorch at inference, runs locally on CPU.
@@ -93,7 +94,8 @@ Open **http://127.0.0.1:8000** and start typing or pasting.
 | Frontend | one HTML file, zero JS dependencies; stdlib HTTP server on the backend |
 | Flags | `--host` (default `127.0.0.1`), `--port` (default `8000`), `--model-dir` |
 | Limits | 512 KB body, 50 000 chars per request |
-| WASM version | **http://127.0.0.1:8000/wasm** — the whole pipeline runs in the browser, no backend (see below) |
+| **Pure JS version** | **http://127.0.0.1:8000/web/pure.html** — 2.8 MB, offline, no Python/WASM/CDN (see below) |
+| **WASM version** | **http://127.0.0.1:8000/wasm** — full Python pipeline via Pyodide (see below) |
 
 **HTTP API** used by the page:
 
@@ -107,18 +109,54 @@ curl -s -X POST http://127.0.0.1:8000/api/extract \
 # {"records":[{...}], "elapsedMs": 1.2, "chars": 67}
 ```
 
-### 🌐 Browser-only demo (WASM)
+### ⚡ Browser-only: pure JS (no Python, no WASM)
 
-Can this run without any backend? Yes — with **WebAssembly** ([Pyodide](https://pyodide.org/): CPython + NumPy compiled to WASM):
+The whole pipeline has a **zero-dependency JavaScript port** — tokenizer, hashed features, embeddings + MLP + CRF Viterbi, span assembly and normalization:
+
+```bash
+python web/server.py          # → http://127.0.0.1:8000/web/pure.html
+# or any static server: python -m http.server 8000 → http://127.0.0.1:8000/web/pure.html
+# or directly in Node:
+node scripts/extract-js.mjs "Jan Kowalski, ul. Polna 5, 31-001 Kraków, tel. 601 234 567"
+```
+
+| | |
+|---|---|
+| Download | **~2.8 MB total** from your own server — no CDN, works offline |
+| Files | `weights.bin` 2.5 MB · `lexicon.json` 174 KB · `model.json` 1 KB · JS ~48 KB · HTML 20 KB |
+| Runtime | `web/js/{features,model,postprocess,index}.js` — plain ES modules, no dependencies |
+| Speed | **~1–4 ms / text** in Node & browser (≈2.8 ms first render) |
+| Parity with Python | tokenizer & BIO labels **100% identical** on all 1200 synthetic test examples; records identical (ignoring `phoneType`) on **1182 / 1200** synthetic and **30 / 30** handwritten examples |
+| Phone note | JS uses a lightweight E.164 approximation instead of libphonenumber: `phoneType` is `null`, and a few exotic merged/invalid numbers normalize differently (the 18/1200 diffs) |
+
+**npm tasks** (Node 20+, no `npm install` needed — zero packages):
+
+| Command | What it does |
+|---|---|
+| `npm run generate-js` | Exports the Python-trained model + lexicons to `web/js/generated/` (`scripts/export_js.py`: float16 `weights.bin`, `model.json`, `lexicon.json`). Deterministic; run after retraining. Uses `$PYTHON`, `.venv/bin/python`, `python3` or `python`. |
+| `npm run test-js` | Self-tests of the pure-JS runtime (5 scenarios + speed check, no Python needed) |
+| `npm run extract-js -- "text…"` | CLI extraction in Node (prints records + ms) |
+| `npm run serve` | Shortcut for `python web/server.py` |
+
+The generated assets are committed, so the browser demo works straight from a clone. After retraining the model (`scripts/train_tiny.py`), refresh them with `npm run generate-js`.
+
+### 🌐 Alternative: WASM (Pyodide)
+
+If you want the **exact Python pipeline** (including `phonenumbers` metadata → `phoneType`) client-side with zero porting, there is also a WebAssembly demo: [Pyodide](https://pyodide.org/) runs CPython + NumPy + `phonenumbers` in the browser.
 
 ```bash
 python web/server.py          # → http://127.0.0.1:8000/wasm
-# or pure static: python -m http.server 8000 → http://127.0.0.1:8000/web/wasm.html
+# or: python -m http.server 8000 → http://127.0.0.1:8000/web/wasm.html
 ```
 
-- The **entire pipeline** — tokenizer, hashed features, tiny CRF, assembly and normalization (`phonenumbers`, `numpy`) — runs **client-side in WebAssembly**. No text ever leaves the browser.
-- The model (2.3 MB) and Python package are fetched from the repo; the first load pulls Pyodide + NumPy + `phonenumbers` from the jsDelivr CDN (~15 MB, internet needed once, then cached by the browser).
-- Same examples, record cards, raw JSON and copy button; inference takes ~5–20 ms in WASM. Page source: `web/wasm.html`.
+- First load downloads **~12.7 MB**: Pyodide runtime 5.3 MB + NumPy 2.4 MB + `phonenumbers` 2.5 MB (from jsDelivr/PyPI CDN, internet needed once, then cached) + repo files 2.5 MB (model + package).
+- No text ever leaves the browser; inference ~5–20 ms. Page source: `web/wasm.html`.
+
+| Browser option | URL | First download | Offline | Speed | Notes |
+|---|---|---|---|---|---|
+| Server (Python + NumPy) | `/` | 2.5 MB model + server deps | ✅ | ~1–3 ms | reference implementation |
+| **Pure JS** | `/web/pure.html` | **2.8 MB** | ✅ | ~1–4 ms | zero deps, parity 100% on labels; phones lack `phoneType` |
+| WASM (Pyodide) | `/wasm` | 12.7 MB | after first load | 5–20 ms | exact Python pipeline, needs CDN on first visit |
 
 ---
 
@@ -318,6 +356,13 @@ python scripts/train_tiny.py --epochs 16 --hidden 128 --lr 3e-3 --batch-size 64
 # → models/address-tiny/{tiny.npz, meta.json, history.json}
 ```
 
+**4. Refresh the pure-JS assets** after retraining:
+
+```bash
+npm run generate-js            # → web/js/generated/{weights.bin, model.json, lexicon.json}
+npm run test-js                # self-tests, no Python needed
+```
+
 ---
 
 ## 🧪 Evaluation & tests
@@ -327,6 +372,7 @@ python eval/evaluate_model.py --test data/synthetic/test.jsonl   # spans + field
 python eval/evaluate_real.py                                     # handwritten set → eval/real_report.txt
 python -m pytest -q tests                                        # 46 tests, < 2 s
 python scripts/demo.py                                           # sample extractions
+npm run test-js                                                  # pure-JS runtime self-tests
 ```
 
 Raw numbers: `eval/results.json`.
@@ -352,8 +398,20 @@ address_extract/
 
 models/address-tiny/ tiny.npz (2.3 MB) · meta.json · history.json
 scripts/             build_gazetteer.py · generate_data.py · train_tiny.py · demo.py
+                     export_js.py · generate-js.mjs · extract-js.mjs · test-js.mjs
 eval/                evaluate_model.py · evaluate_real.py · reports
-web/                 index.html (textarea + JS playground) · wasm.html (Pyodide WASM demo) · server.py (stdlib HTTP server)
+web/
+  index.html         server-backed playground (textarea + JS, 100 ms debounce)
+  pure.html          browser-only demo using the pure-JS runtime
+  wasm.html          browser-only demo using Pyodide (WebAssembly)
+  server.py          stdlib HTTP server (+ static routes for the demos)
+  js/                pure-JS port of the pipeline:
+    features.js        tokenizer + hashed features
+    model.js           float16 weights → embeddings → MLP → CRF Viterbi
+    postprocess.js     assembly + normalization (without libphonenumber)
+    index.js           createExtractor() / loadExtractor()
+    generated/         weights.bin (2.5 MB) · lexicon.json (174 KB) · model.json
+package.json         npm scripts: generate-js · test-js · extract-js · serve (zero packages)
 tests/               pytest suite
 data/real/           handwritten realistic evaluation set
 ```
@@ -366,6 +424,7 @@ data/real/           handwritten realistic evaluation set
 - **Phone edge cases** — a local-format phone without any country clue stays as digits; several phones in one record may attach to the nearest address.
 - **One small model** — weaker than a big transformer on unusual, unseen text (rare / feminine names, cities outside the top-150 gazetteer, quirky phrases); occasionally false-positives on subtle noise.
 - **Scope** — company names are not extracted (only persons); emails and URLs are treated as noise.
+- **Pure-JS phones** — the JS port has no libphonenumber: `phoneType` is `null` and a few exotic/invalid phone strings normalize differently (18 / 1200 synthetic records vs the Python backend); tokenization and BIO labels are identical.
 
 ---
 

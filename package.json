@@ -1,0 +1,14 @@
+{
+  "name": "address-extract",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure-JS runtime + browser demo for the tiny address-extract CRF model",
+  "license": "MIT",
+  "scripts": {
+    "generate-js": "node scripts/generate-js.mjs",
+    "test-js": "node scripts/test-js.mjs",
+    "extract-js": "node scripts/extract-js.mjs",
+    "serve": "python web/server.py"
+  }
+}

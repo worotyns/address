@@ -29,6 +29,16 @@ WASM_HTML = WEB_DIR / "wasm.html"
 MAX_BODY_BYTES = 512 * 1024
 MAX_TEXT_CHARS = 50_000
 
+# Static files for the client-side demos under /web/ (pure-JS runtime + generated assets).
+WEB_STATIC_SUFFIXES = {".html", ".js", ".mjs", ".json", ".bin"}
+WEB_CONTENT_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".mjs": "text/javascript; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".bin": "application/octet-stream",
+}
+
 # Static files the in-browser WASM demo (Pyodide) fetches to run the model client-side.
 WASM_STATIC_PREFIXES = ("address_extract/", "models/address-tiny/")
 WASM_STATIC_SUFFIXES = {".py", ".json", ".npz"}
@@ -132,6 +142,20 @@ class Handler(BaseHTTPRequestHandler):
         self._send_file(target, WASM_CONTENT_TYPES[target.suffix])
         return True
 
+    def _serve_web_static(self, path: str) -> bool:
+        """Serve files under web/ (demo pages, pure-JS runtime, generated assets)."""
+        rel = unquote(path).lstrip("/")
+        if not rel.startswith("web/"):
+            return False
+        if "\\" in rel or ".." in Path(rel).parts:
+            return False
+        target = (ROOT / rel).resolve()
+        root = ROOT.resolve()
+        if root not in target.parents or target.suffix not in WEB_STATIC_SUFFIXES or not target.is_file():
+            return False
+        self._send_file(target, WEB_CONTENT_TYPES[target.suffix])
+        return True
+
     # --- routes ----------------------------------------------------------
     def do_GET(self) -> None:  # noqa: N802
         path = self.path.split("?", 1)[0]
@@ -139,6 +163,12 @@ class Handler(BaseHTTPRequestHandler):
             self._send_file(INDEX_HTML, "text/html; charset=utf-8")
         elif path in ("/wasm", "/wasm.html", "/wasm/"):
             self._send_file(WASM_HTML, "text/html; charset=utf-8")
+        elif path == "/pure":
+            self._send(302, b"", "text/plain; charset=utf-8", {"Location": "/web/pure.html"})
+        elif path == "/web/pure.html":
+            self._send_file(WEB_DIR / "pure.html", "text/html; charset=utf-8")
+        elif self._serve_web_static(path):
+            return
         elif self._serve_wasm_static(path):
             return
         elif path == "/api/health":

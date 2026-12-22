@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>address-extract · pure JS</title>
+  <meta name="description" content="address-extract w czystym JavaScripcie — model działa w przeglądarce bez Pythona, WASM i zależności.">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f4f2ee; --surface: #ffffff; --surface-2: #faf9f6;
+      --ink: #1f1d1a; --ink-soft: #5f5a52; --ink-faint: #8b857c;
+      --line: #e4dfd6; --line-strong: #cfc8bb;
+      --accent: #3b4fd8; --accent-soft: #eef0ff; --accent-ink: #2c3cb0;
+      --ok: #1a7f5a; --ok-soft: #e6f6ef; --warn: #b4451a; --warn-soft: #fcefe8;
+      --busy: #a56a00; --busy-soft: #fbf1dc;
+      --radius: 14px; --radius-sm: 9px;
+      --shadow: 0 1px 2px rgb(31 29 26 / 5%), 0 8px 24px rgb(31 29 26 / 5%);
+      --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #141311; --surface: #1d1b18; --surface-2: #23211d;
+        --ink: #f0ece4; --ink-soft: #b0a99c; --ink-faint: #857e72;
+        --line: #34302a; --line-strong: #4a443c;
+        --accent: #8fa0ff; --accent-soft: #23284a; --accent-ink: #b9c3ff;
+        --ok: #62d3a4; --ok-soft: #17342a; --warn: #ff9a70; --warn-soft: #3a2217;
+        --busy: #f0c15e; --busy-soft: #3a2e14;
+        --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 10px 30px rgb(0 0 0 / 25%);
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); }
+    .shell { max-width: 1240px; margin: 0 auto; padding: 26px 20px 48px; }
+    header.top { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+    .mark { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 12px;
+      background: var(--accent); color: #fff; font: 700 20px/1 var(--mono); box-shadow: 0 4px 12px rgb(59 79 216 / 25%); }
+    .titles { min-width: 0; flex: 1 1 260px; }
+    .titles h1 { margin: 0; font: 650 20px/1.25 var(--sans); letter-spacing: -0.01em; }
+    .titles p { margin: 3px 0 0; color: var(--ink-soft); font-size: 13.5px; }
+    .titles a { color: var(--accent-ink); text-decoration: none; }
+    .titles a:hover { text-decoration: underline; }
+    .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px 6px 11px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft); font: 500 13px/1.3 var(--sans); white-space: nowrap; }
+    .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-faint); flex: none; }
+    .pill[data-state="busy"] { color: var(--busy); background: var(--busy-soft); border-color: transparent; }
+    .pill[data-state="busy"] .dot { background: var(--busy); animation: pulse 1s ease-in-out infinite; }
+    .pill[data-state="done"] { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
+    .pill[data-state="done"] .dot { background: var(--ok); }
+    .pill[data-state="error"] { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+    .pill[data-state="error"] .dot { background: var(--warn); }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.8); } }
+    .banner { margin: 0 0 18px; padding: 11px 14px; border-radius: var(--radius-sm); border: 1px solid var(--line);
+      background: var(--surface); color: var(--ink-soft); font-size: 13px; }
+    .banner strong { color: var(--ink); }
+    .banner code { font-family: var(--mono); font-size: 12px; color: var(--accent-ink); }
+    .workspace { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: 20px; align-items: start; }
+    @media (max-width: 900px) { .workspace { grid-template-columns: minmax(0, 1fr); } }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); min-width: 0; }
+    .panel-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 0; }
+    .panel-head h2 { margin: 0; font: 650 13px/1.3 var(--sans); letter-spacing: .055em; text-transform: uppercase; color: var(--ink-soft); }
+    .spacer { flex: 1 1 auto; }
+    .panel-body { padding: 12px 16px 16px; }
+    label { display: block; font-size: 13px; color: var(--ink-soft); margin: 0 0 7px; }
+    textarea { display: block; width: 100%; min-height: 300px; resize: vertical; padding: 14px 15px; border-radius: var(--radius-sm);
+      border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink); font: 13.5px/1.6 var(--mono);
+      outline: none; transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease; }
+    textarea:focus-visible { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+    button { font: 550 13px/1.2 var(--sans); color: var(--ink); background: var(--surface-2); border: 1px solid var(--line-strong);
+      border-radius: 999px; padding: 7px 13px; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+    button:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+    .records { display: grid; gap: 12px; }
+    .record { border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); overflow: hidden; }
+    .record-head { display: flex; align-items: center; gap: 9px; padding: 10px 13px; border-bottom: 1px solid var(--line); background: var(--surface); }
+    .idx { font: 600 12px/1 var(--mono); color: var(--accent-ink); background: var(--accent-soft); padding: 4px 8px; border-radius: 6px; }
+    .summary { font-size: 12.5px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .record-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); }
+    .field { background: var(--surface-2); padding: 9px 12px 10px; min-width: 0; }
+    .field dt { margin: 0 0 3px; font: 600 10.5px/1.3 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-faint); }
+    .field dd { margin: 0; font: 500 13.5px/1.45 var(--mono); overflow-wrap: anywhere; }
+    .field.is-accent { background: var(--surface); }
+    .field.is-accent dd { color: var(--accent-ink); }
+    .empty { padding: 30px 18px; text-align: center; color: var(--ink-soft); border: 1px dashed var(--line-strong);
+      border-radius: var(--radius-sm); background: var(--surface-2); font-size: 13.5px; }
+    .empty strong { display: block; color: var(--ink); margin-bottom: 4px; }
+    .error-box { border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--line)); background: var(--warn-soft); color: var(--warn);
+      border-radius: var(--radius-sm); padding: 13px 14px; font-size: 13.5px; overflow-wrap: anywhere; }
+    details.raw { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 11px; }
+    details.raw summary { cursor: pointer; font-size: 12.5px; color: var(--ink-soft); }
+    pre.json { margin: 10px 0 0; padding: 12px 13px; border-radius: var(--radius-sm); border: 1px solid var(--line);
+      background: var(--surface-2); font: 12px/1.55 var(--mono); max-height: 320px; overflow: auto; }
+    .hint { font-size: 12px; color: var(--ink-faint); margin: 12px 0 0; }
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    button.ghost { border-radius: 8px; padding: 6px 10px; font-size: 12.5px; background: transparent; border-color: var(--line); color: var(--ink-soft); }
+    button.ghost:hover:not(:disabled) { color: var(--accent-ink); background: var(--accent-soft); border-color: var(--accent); }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="top">
+      <div class="mark" aria-hidden="true">@</div>
+      <div class="titles">
+        <h1>address-extract <span style="color: var(--ink-faint); font-weight: 500">/ pure JS</span></h1>
+        <p>Czysty JavaScript, zero Pythona, zero WASM, zero zależności. <a href="/">← wersja serwerowa</a> · <a href="/wasm">wersja WASM</a></p>
+      </div>
+      <div class="pill" id="status" data-state="busy" aria-hidden="true"><span class="dot"></span><span id="status-text">ładowanie modelu…</span></div>
+    </header>
+
+    <div class="banner">
+      <strong>100% client-side i offline:</strong> model (2,3 MB) + cechy + CRF + sklejanie rekordów liczą się w czystym JS w przeglądarce.
+      Do pobrania jest tylko <strong>~2,7 MB</strong> z tego serwera (model + leksykony + kod) — bez Pyodide, bez CDN, bez Pythona.
+      Telefony: lekkie E.164 bez libphonenumber (brak <code>phoneType</code>; kilka egzotycznych numerów może się różnić od wersji Python).
+    </div>
+
+    <main class="workspace">
+      <section class="panel" aria-labelledby="input-title">
+        <div class="panel-head">
+          <h2 id="input-title">Tekst wejściowy</h2>
+          <span class="spacer"></span>
+          <button type="button" class="ghost" id="clear-btn">Wyczyść</button>
+        </div>
+        <div class="panel-body">
+          <label for="input">Wklej stopkę, formularz, JSON-LD, cokolwiek…</label>
+          <textarea id="input" spellcheck="false" autocomplete="off" autocapitalize="off" disabled
+            placeholder="np.&#10;Jan Kowalski&#10;ul. Polna 5 m. 2&#10;31-001 Kraków&#10;tel. 601 234 567"></textarea>
+          <div class="chips" id="examples"></div>
+        </div>
+      </section>
+
+      <section class="panel" id="results-panel" aria-labelledby="results-title" aria-busy="false">
+        <div class="panel-head">
+          <h2 id="results-title">Wyniki</h2>
+          <span class="spacer"></span>
+          <button type="button" class="ghost" id="copy-btn" disabled>Kopiuj JSON</button>
+        </div>
+        <div class="panel-body">
+          <div id="results" class="records">
+            <div class="empty"><strong>Ładuję model (2,3 MB)…</strong><span>Chwilę to zajmie — potem działa już offline.</span></div>
+          </div>
+          <details class="raw" id="raw-details" hidden>
+            <summary>Surowy JSON</summary>
+            <pre class="json" id="raw-json"></pre>
+          </details>
+          <p class="hint">Analiza startuje 100 ms po ostatniej zmianie tekstu. Wszystko liczy się lokalnie w JS.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <div id="alert" class="sr-only" role="alert" aria-atomic="true"></div>
+
+  <script type="module">
+    import { loadExtractor } from './js/index.js';
+
+    const DEBOUNCE_MS = 100;
+    const EXAMPLES = [
+      { label: 'PL stopka', text: 'Acme Sp. z o.o.\nul. Marszałkowska 12/3\n00-001 Warszawa\ntel. +48 22 123 45 67, kom. 601 234 567' },
+      { label: 'JSON-LD', text: '{"@context":"https://schema.org","@type":"Organization","name":"Muster GmbH","address":{"@type":"PostalAddress","streetAddress":"Bahnhofstraße 12","postalCode":"10115","addressLocality":"Berlin","addressCountry":"DE"},"telephone":"+49 30 1234567"}' },
+      { label: 'US form', text: 'John Smith\n123 Main Street, Apt 4B\nSpringfield, IL 62704\n(217) 555-0123' },
+      { label: 'UA', text: 'ТОВ «Приклад»\nвул. Хрещатик 22, офіс 5\n01001 Київ\nТел.: +380 44 123 45 67' },
+      { label: 'Dwa adresy', text: 'Siedziba: ul. Długa 1, 80-827 Gdańsk; Oddział: ul. Krótka 2, 81-001 Gdynia.\nTel. 58 301 02 03 (centrala), fax 58 301 02 04.' },
+      { label: 'Negatyw', text: 'Zamówienie nr 2024/05/12345 z dnia 12.05.2024\nWartość: 1 234,56 zł\nNIP: 1234567890\nDziękujemy!' },
+    ];
+    const GROUPS = [
+      ['Osoba', [['firstName', 'Imię'], ['lastName', 'Nazwisko']]],
+      ['Telefon', [['phoneNumber', 'Numer (E.164)'], ['phoneNumbers', 'Wszystkie numery'], ['phoneCountryCode', 'Kierunkowy'], ['phoneType', 'Typ']]],
+      ['Adres', [['street', 'Ulica'], ['house', 'Nr domu'], ['flat', 'Nr lokalu'], ['postCode', 'Kod pocztowy'], ['city', 'Miasto'], ['region', 'Region'], ['country', 'Kraj'], ['countryCode', 'Kod kraju']]],
+    ];
+    const PHONE_TYPES = { landline: 'stacjonarny', mobile: 'komórka', landline_or_mobile: 'stacjonarny / komórka', toll_free: 'numer bezpłatny', voip: 'VoIP', unknown: 'nieznany' };
+
+    const $ = (id) => document.getElementById(id);
+    const textarea = $('input');
+    const statusEl = $('status');
+    const statusTextEl = $('status-text');
+    const resultsEl = $('results');
+    const resultsPanel = $('results-panel');
+    const rawDetails = $('raw-details');
+    const rawJsonEl = $('raw-json');
+    const copyBtn = $('copy-btn');
+    const announcer = $('announcer');
+    const alertRegion = $('alert');
+
+    let extractor = null;
+    let inputVersion = 0;
+    let timer = null;
+    let lastRecords = null;
+
+    function setStatus(state, text) { statusEl.dataset.state = state; statusTextEl.textContent = text; }
+    function plural(n) {
+      if (n === 1) return '1 rekord';
+      const m10 = n % 10, m100 = n % 100;
+      return (m10 >= 2 && m10 <= 4 && !(m100 >= 12 && m100 <= 14)) ? `${n} rekordy` : `${n} rekordów`;
+    }
+    function make(tag, cls, text) {
+      const el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text !== undefined) el.textContent = text;
+      return el;
+    }
+    function fieldValue(record, key) {
+      const v = record[key];
+      if (v === null || v === undefined) return null;
+      if (Array.isArray(v)) {
+        const items = v.filter((x) => x !== null && x !== undefined && x !== '');
+        if (!items.length) return null;
+        if (key === 'phoneNumbers' && items.length < 2) return null;
+        return items.join('  ·  ');
+      }
+      const s = String(v).trim();
+      return s ? s : null;
+    }
+    function describe(record) {
+      const name = [record.firstName, record.lastName].filter(Boolean).join(' ');
+      const parts = [];
+      if (name) parts.push(name);
+      if (record.phoneNumber) parts.push(record.phoneNumber);
+      const city = record.city || record.postCode;
+      if (record.street || city) parts.push([record.street, record.house, city].filter(Boolean).join(' '));
+      return parts.length ? parts.join(' · ') : 'brak pól';
+    }
+    function renderRecords(records) {
+      lastRecords = records;
+      if (!records.length) {
+        const empty = make('div', 'empty');
+        empty.append(make('strong', '', 'Brak danych teleadresowych'));
+        empty.append(make('span', '', 'Model nie znalazł imion, telefonów ani adresów w tym tekście.'));
+        resultsEl.replaceChildren(empty);
+      } else {
+        resultsEl.replaceChildren(...records.map((record, i) => {
+          const card = make('article', 'record');
+          const head = make('div', 'record-head');
+          head.append(make('span', 'idx', `#${i + 1}`));
+          head.append(make('span', 'summary', describe(record)));
+          card.append(head);
+          const body = make('dl', 'record-body');
+          for (const [, fields] of GROUPS) {
+            for (const [key, label] of fields) {
+              let value = fieldValue(record, key);
+              if (value === null) continue;
+              if (key === 'phoneType' && PHONE_TYPES[value]) value = `${PHONE_TYPES[value]} (${value})`;
+              const wrap = make('div', key === 'phoneNumber' ? 'field is-accent' : 'field');
+              wrap.append(make('dt', '', label));
+              wrap.append(make('dd', '', value));
+              body.append(wrap);
+            }
+          }
+          card.append(body);
+          return card;
+        }));
+      }
+      rawJsonEl.textContent = JSON.stringify(records, null, 2);
+      rawDetails.hidden = false;
+      copyBtn.disabled = false;
+    }
+    function renderError(error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      const box = make('div', 'error-box');
+      box.append(make('strong', '', 'Nie udało się przetworzyć tekstu'));
+      box.append(document.createTextNode(msg));
+      resultsEl.replaceChildren(box);
+      copyBtn.disabled = true;
+      setStatus('error', 'błąd');
+      alertRegion.textContent = `Błąd: ${msg}`;
+    }
+    function runExtract() {
+      if (!extractor) return;
+      const text = textarea.value;
+      const version = inputVersion;
+      if (!text.trim()) {
+        renderRecords([]);
+        setStatus('done', 'gotowy');
+        announcer.textContent = 'Pole tekstu jest puste.';
+        return;
+      }
+      resultsPanel.setAttribute('aria-busy', 'true');
+      try {
+        const t0 = performance.now();
+        const records = extractor.extractRecords(text);
+        const ms = performance.now() - t0;
+        if (version !== inputVersion) return;
+        renderRecords(records);
+        const status = `${plural(records.length)} · ${ms < 10 ? ms.toFixed(1) : Math.round(ms)} ms`;
+        setStatus('done', status);
+        announcer.textContent = `Gotowe. ${status}.`;
+      } catch (err) {
+        if (version === inputVersion) renderError(err);
+      } finally {
+        resultsPanel.setAttribute('aria-busy', 'false');
+      }
+    }
+    function schedule() {
+      inputVersion += 1;
+      clearTimeout(timer);
+      timer = setTimeout(() => { timer = null; runExtract(); }, DEBOUNCE_MS);
+    }
+
+    const chips = EXAMPLES.map((ex) => {
+      const b = make('button', '', ex.label);
+      b.type = 'button';
+      b.disabled = true;
+      b.addEventListener('click', () => {
+        textarea.value = ex.text;
+        inputVersion += 1;
+        clearTimeout(timer);
+        timer = null;
+        runExtract();
+      });
+      return b;
+    });
+    $('examples').replaceChildren(...chips);
+
+    textarea.addEventListener('input', schedule);
+    textarea.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        clearTimeout(timer);
+        timer = null;
+        inputVersion += 1;
+        runExtract();
+      }
+    });
+    $('clear-btn').addEventListener('click', () => {
+      textarea.value = '';
+      clearTimeout(timer);
+      timer = null;
+      inputVersion += 1;
+      runExtract();
+      textarea.focus();
+    });
+    copyBtn.addEventListener('click', async () => {
+      if (!lastRecords) return;
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(lastRecords, null, 2));
+        copyBtn.textContent = 'Skopiowano ✓';
+        setTimeout(() => { copyBtn.textContent = 'Kopiuj JSON'; }, 1500);
+      } catch {}
+    });
+
+    (async () => {
+      try {
+        setStatus('busy', 'ładowanie modelu…');
+        extractor = await loadExtractor();
+        extractor.extractRecords('rozgrzewka: ul. Polna 5, 31-001 Kraków');
+        textarea.disabled = false;
+        chips.forEach((c) => { c.disabled = false; });
+        textarea.value = 'Jan Kowalski\nul. Polna 5 m. 2\n31-001 Kraków\ntel. 601 234 567';
+        inputVersion += 1;
+        runExtract();
+      } catch (err) {
+        console.error(err);
+        renderError(err);
+      }
+    })();
+  </script>
+</body>
+</html>
