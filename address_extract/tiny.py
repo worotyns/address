@@ -63,13 +63,14 @@ class TinyAddressModel:
         if n == 0:
             return np.zeros((0, self.num_labels), dtype=np.float32)
 
-        ew = self.ew[np.asarray(feats["word"], dtype=np.int64)]
+        idx_t = np.intp  # int32 on wasm32 (Pyodide), int64 on 64-bit hosts
+        ew = self.ew[np.asarray(feats["word"], dtype=idx_t)]
 
         char_lists = feats["char"]
-        char_lens = np.fromiter((len(x) for x in char_lists), dtype=np.int64, count=n)
+        char_lens = np.fromiter((len(x) for x in char_lists), dtype=idx_t, count=n)
         if char_lens.sum() > 0:
-            cflat = np.fromiter((i for x in char_lists for i in x), dtype=np.int64)
-            cidx = np.repeat(np.arange(n, dtype=np.int64), char_lens)
+            cflat = np.fromiter((i for x in char_lists for i in x), dtype=idx_t)
+            cidx = np.repeat(np.arange(n, dtype=idx_t), char_lens)
             ec_sum = np.zeros((n, self.ec.shape[1]), dtype=np.float32)
             np.add.at(ec_sum, cidx, self.ec[cflat])
             ec = ec_sum / np.maximum(char_lens, 1).astype(np.float32)[:, None]
@@ -77,19 +78,19 @@ class TinyAddressModel:
             ec = np.zeros((n, self.ec.shape[1]), dtype=np.float32)
 
         ctx_lists = feats["ctx"]
-        ctx_lens = np.fromiter((len(x) for x in ctx_lists), dtype=np.int64, count=n)
+        ctx_lens = np.fromiter((len(x) for x in ctx_lists), dtype=idx_t, count=n)
         ex_sum = np.zeros((n, self.ex.shape[1]), dtype=np.float32)
         if ctx_lens.sum() > 0:
-            xflat = np.fromiter((i for x in ctx_lists for i in x), dtype=np.int64)
-            xidx = np.repeat(np.arange(n, dtype=np.int64), ctx_lens)
+            xflat = np.fromiter((i for x in ctx_lists for i in x), dtype=idx_t)
+            xidx = np.repeat(np.arange(n, dtype=idx_t), ctx_lens)
             np.add.at(ex_sum, xidx, self.ex[xflat])
 
         feat_lists = feats["feat"]
-        feat_lens = np.fromiter((len(x) for x in feat_lists), dtype=np.int64, count=n)
+        feat_lens = np.fromiter((len(x) for x in feat_lists), dtype=idx_t, count=n)
         ef_sum = np.zeros((n, self.ef.shape[1]), dtype=np.float32)
         if feat_lens.sum() > 0:
-            fflat = np.fromiter((i for x in feat_lists for i in x), dtype=np.int64)
-            fidx = np.repeat(np.arange(n, dtype=np.int64), feat_lens)
+            fflat = np.fromiter((i for x in feat_lists for i in x), dtype=idx_t)
+            fidx = np.repeat(np.arange(n, dtype=idx_t), feat_lens)
             np.add.at(ef_sum, fidx, self.ef[fflat])
 
         x = np.concatenate([ew, ec, ex_sum, ef_sum], axis=1)

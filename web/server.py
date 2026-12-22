@@ -17,6 +17,7 @@ import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -24,8 +25,18 @@ if str(ROOT) not in sys.path:
 
 WEB_DIR = Path(__file__).resolve().parent
 INDEX_HTML = WEB_DIR / "index.html"
+WASM_HTML = WEB_DIR / "wasm.html"
 MAX_BODY_BYTES = 512 * 1024
 MAX_TEXT_CHARS = 50_000
+
+# Static files the in-browser WASM demo (Pyodide) fetches to run the model client-side.
+WASM_STATIC_PREFIXES = ("address_extract/", "models/address-tiny/")
+WASM_STATIC_SUFFIXES = {".py", ".json", ".npz"}
+WASM_CONTENT_TYPES = {
+    ".py": "text/plain; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".npz": "application/octet-stream",
+}
 
 
 class AppState:
@@ -97,16 +108,39 @@ class Handler(BaseHTTPRequestHandler):
         # keep the console quiet; errors are printed explicitly
         return
 
+    def _send_file(self, file_path: Path, content_type: str) -> None:
+        try:
+            body = file_path.read_bytes()
+        except OSError:
+            self._send_json(404, {"error": "not found"})
+            return
+        self._send(200, body, content_type)
+
+    def _serve_wasm_static(self, path: str) -> bool:
+        """Serve repo source/model files for the in-browser WASM demo (read-only whitelist)."""
+        rel = unquote(path).lstrip("/")
+        if not rel.startswith(WASM_STATIC_PREFIXES):
+            return False
+        if "\\" in rel or ".." in Path(rel).parts:
+            return False
+        target = (ROOT / rel).resolve()
+        root = ROOT.resolve()
+        if root not in target.parents:
+            return False
+        if target.suffix not in WASM_STATIC_SUFFIXES or not target.is_file():
+            return False
+        self._send_file(target, WASM_CONTENT_TYPES[target.suffix])
+        return True
+
     # --- routes ----------------------------------------------------------
     def do_GET(self) -> None:  # noqa: N802
         path = self.path.split("?", 1)[0]
         if path in ("/", "/index.html"):
-            try:
-                body = INDEX_HTML.read_bytes()
-            except OSError:
-                self._send_json(500, {"error": "index.html missing"})
-                return
-            self._send(200, body, "text/html; charset=utf-8")
+            self._send_file(INDEX_HTML, "text/html; charset=utf-8")
+        elif path in ("/wasm", "/wasm.html", "/wasm/"):
+            self._send_file(WASM_HTML, "text/html; charset=utf-8")
+        elif self._serve_wasm_static(path):
+            return
         elif path == "/api/health":
             self._send_json(200, {"ok": True, "version": AppState.version, "modelLoaded": AppState.model is not None})
         elif path == "/favicon.ico":
