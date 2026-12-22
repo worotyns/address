@@ -1,0 +1,20 @@
+model: TinyAddressModel
+NEG FP: Meeting at 14:30 in room 305. Please bring the report for 2024-05-12. Contact: o -> [{'firstName': None, 'lastName': None, 'phoneNumber': None, 'phoneNumbers': [], 'phoneCountryCode': None, 'phoneType': None, 'street': None, 'house': None, 'flat': None, 'postCode': None, 'zipCode': None, 'city': None, 'region': 'Please bring the', 'country': None, 'countryCode': None}]
+
+Handwritten set: 30 examples, 29 gold records, exact records 18/29
+Negative examples with false positives: 1
+
+Field P/R/F1 (records aligned):
+  firstName      P=0.923 R=0.750 F1=0.828 (tp=12 fp=1 fn=4)
+  lastName       P=1.000 R=0.688 F1=0.815 (tp=11 fp=0 fn=5)
+  phoneNumber    P=1.000 R=0.885 F1=0.939 (tp=23 fp=0 fn=3)
+  street         P=1.000 R=1.000 F1=1.000 (tp=27 fp=0 fn=0)
+  house          P=0.960 R=0.889 F1=0.923 (tp=24 fp=1 fn=3)
+  flat           P=1.000 R=0.900 F1=0.947 (tp=9 fp=0 fn=1)
+  postCode       P=1.000 R=0.962 F1=0.980 (tp=25 fp=0 fn=1)
+  city           P=0.962 R=0.962 F1=0.962 (tp=25 fp=1 fn=1)
+  region         P=1.000 R=0.750 F1=0.857 (tp=3 fp=0 fn=1)
+  countryCode    P=1.000 R=0.962 F1=0.980 (tp=25 fp=0 fn=1)
+  OVERALL        P=0.984 R=0.902 F1=0.941
+
+Phone-number lists exact match: P=1.000 R=0.885 F1=0.939

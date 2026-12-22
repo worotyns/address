@@ -1,0 +1,61 @@
+{
+  "format": "address-tiny-crf-v1",
+  "labels": [
+    "O",
+    "B-STREET",
+    "I-STREET",
+    "B-HOUSE",
+    "I-HOUSE",
+    "B-FLAT",
+    "I-FLAT",
+    "B-CITY",
+    "I-CITY",
+    "B-REGION",
+    "I-REGION",
+    "B-POSTCODE",
+    "I-POSTCODE",
+    "B-COUNTRY",
+    "I-COUNTRY",
+    "B-COUNTRY_CODE",
+    "I-COUNTRY_CODE",
+    "B-PHONE",
+    "I-PHONE",
+    "B-FIRST_NAME",
+    "I-FIRST_NAME",
+    "B-LAST_NAME",
+    "I-LAST_NAME"
+  ],
+  "buckets": {
+    "word": 24000,
+    "char": 12000,
+    "ctx": 40000,
+    "feat": 6000
+  },
+  "dims": {
+    "word": 24,
+    "char": 12,
+    "ctx": 12,
+    "feat": 12
+  },
+  "hidden": 128,
+  "dev": {
+    "f1": 0.9913,
+    "precision": 0.9913,
+    "recall": 0.9913,
+    "per_type": {
+      "CITY": 0.9949,
+      "COUNTRY": 0.996,
+      "COUNTRY_CODE": 0.995,
+      "FIRST_NAME": 0.9972,
+      "FLAT": 0.9869,
+      "HOUSE": 0.9931,
+      "LAST_NAME": 0.9886,
+      "PHONE": 0.9778,
+      "POSTCODE": 0.9981,
+      "REGION": 0.9835,
+      "STREET": 0.9914
+    }
+  },
+  "epoch": 14,
+  "best_dev_f1": 0.9913
+}

@@ -1,0 +1,30 @@
+[project]
+name = "address-extract"
+version = "0.1.0"
+description = "Tiny 2.3 MB multilingual tagger that extracts names, phone numbers and structured postal addresses from arbitrary text."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+keywords = ["address", "extraction", "phone", "postcode", "ner", "crf", "tiny", "multilingual"]
+dependencies = [
+  "numpy",
+  "phonenumbers",
+]
+
+[project.optional-dependencies]
+train = [
+  "torch",
+]
+
+[project.scripts]
+address-extract = "address_extract.__main__:main"
+
+[tool.setuptools]
+packages = ["address_extract"]
+
+[tool.setuptools.package-data]
+address_extract = ["data/cities.json"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"

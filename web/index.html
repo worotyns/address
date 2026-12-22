@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>address-extract · playground</title>
+  <meta name="description" content="Wyciągnij imiona, telefony i adresy z dowolnego tekstu.">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f4f2ee;
+      --surface: #ffffff;
+      --surface-2: #faf9f6;
+      --ink: #1f1d1a;
+      --ink-soft: #5f5a52;
+      --ink-faint: #8b857c;
+      --line: #e4dfd6;
+      --line-strong: #cfc8bb;
+      --accent: #3b4fd8;
+      --accent-soft: #eef0ff;
+      --accent-ink: #2c3cb0;
+      --ok: #1a7f5a;
+      --ok-soft: #e6f6ef;
+      --warn: #b4451a;
+      --warn-soft: #fcefe8;
+      --busy: #a56a00;
+      --busy-soft: #fbf1dc;
+      --radius: 14px;
+      --radius-sm: 9px;
+      --shadow: 0 1px 2px rgb(31 29 26 / 5%), 0 8px 24px rgb(31 29 26 / 5%);
+      --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #141311;
+        --surface: #1d1b18;
+        --surface-2: #23211d;
+        --ink: #f0ece4;
+        --ink-soft: #b0a99c;
+        --ink-faint: #857e72;
+        --line: #34302a;
+        --line-strong: #4a443c;
+        --accent: #8fa0ff;
+        --accent-soft: #23284a;
+        --accent-ink: #b9c3ff;
+        --ok: #62d3a4;
+        --ok-soft: #17342a;
+        --warn: #ff9a70;
+        --warn-soft: #3a2217;
+        --busy: #f0c15e;
+        --busy-soft: #3a2e14;
+        --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 10px 30px rgb(0 0 0 / 25%);
+      }
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.5 var(--sans);
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px; height: 1px;
+      margin: -1px; padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 26px 20px 48px;
+    }
+    header.top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+    .mark {
+      width: 42px; height: 42px;
+      flex: none;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font: 700 20px/1 var(--mono);
+      box-shadow: 0 4px 12px rgb(59 79 216 / 25%);
+    }
+    .titles { min-width: 0; flex: 1 1 260px; }
+    .titles h1 {
+      margin: 0;
+      font: 650 20px/1.25 var(--sans);
+      letter-spacing: -0.01em;
+    }
+    .titles p {
+      margin: 3px 0 0;
+      color: var(--ink-soft);
+      font-size: 13.5px;
+    }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-soft);
+      font: 500 13px/1.3 var(--sans);
+      white-space: nowrap;
+      transition: color .15s ease, background-color .15s ease, border-color .15s ease;
+    }
+    .status .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--ink-faint);
+      flex: none;
+    }
+    .status[data-state="busy"] { color: var(--busy); background: var(--busy-soft); border-color: transparent; }
+    .status[data-state="busy"] .dot { background: var(--busy); animation: pulse 1s ease-in-out infinite; }
+    .status[data-state="done"] { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
+    .status[data-state="done"] .dot { background: var(--ok); }
+    .status[data-state="error"] { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+    .status[data-state="error"] .dot { background: var(--warn); }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: .35; transform: scale(.8); }
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px 0;
+    }
+    .panel-head h2 {
+      margin: 0;
+      font: 650 13px/1.3 var(--sans);
+      letter-spacing: .055em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+    .spacer { flex: 1 1 auto; }
+    .count {
+      font: 500 12.5px/1 var(--mono);
+      color: var(--ink-faint);
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+    }
+    .panel-body { padding: 12px 16px 16px; }
+
+    /* ---- editor ---- */
+    label.field-label {
+      display: block;
+      font-size: 13px;
+      color: var(--ink-soft);
+      margin: 0 0 7px;
+    }
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 320px;
+      resize: vertical;
+      padding: 14px 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+      font: 13.5px/1.6 var(--mono);
+      tab-size: 2;
+      outline: none;
+      transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+    }
+    textarea::placeholder { color: var(--ink-faint); }
+    textarea:focus-visible {
+      border-color: var(--accent);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+    }
+    .editor-foot {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 9px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--ink-faint);
+    }
+    .editor-foot kbd {
+      font: 500 11px/1 var(--mono);
+      padding: 3px 5px;
+      border-radius: 5px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
+      color: var(--ink-soft);
+    }
+    .examples {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--line);
+    }
+    .examples p {
+      margin: 0 0 8px;
+      font-size: 12.5px;
+      color: var(--ink-faint);
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    button {
+      font: 550 13px/1.2 var(--sans);
+      color: var(--ink);
+      background: var(--surface-2);
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      padding: 7px 13px;
+      cursor: pointer;
+      transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .05s ease;
+    }
+    button:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+    button:active { transform: translateY(1px); }
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    button:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+      background: var(--surface-2);
+      border-color: var(--line);
+      color: var(--ink-faint);
+    }
+    button.ghost {
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      background: transparent;
+      border-color: var(--line);
+      color: var(--ink-soft);
+    }
+    button.ghost:hover { color: var(--accent-ink); background: var(--accent-soft); border-color: var(--accent); }
+    .copy-row { display: inline-flex; align-items: center; gap: 8px; }
+    .copied {
+      font-size: 12px;
+      color: var(--ok);
+      opacity: 0;
+      transition: opacity .15s ease;
+    }
+    .copied.show { opacity: 1; }
+
+    /* ---- results ---- */
+    .results-panel[aria-busy="true"] .records { opacity: .55; }
+    .records {
+      display: grid;
+      gap: 12px;
+      transition: opacity .15s ease;
+    }
+    .record {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+    .record-head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 13px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .record-head .idx {
+      font: 600 12px/1 var(--mono);
+      color: var(--accent-ink);
+      background: var(--accent-soft);
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .record-head .summary {
+      font-size: 12.5px;
+      color: var(--ink-faint);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .record-body {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1px;
+      background: var(--line);
+    }
+    .field {
+      background: var(--surface-2);
+      padding: 9px 12px 10px;
+      min-width: 0;
+    }
+    .field dt {
+      margin: 0 0 3px;
+      font: 600 10.5px/1.3 var(--sans);
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+    }
+    .field dd {
+      margin: 0;
+      font: 500 13.5px/1.45 var(--mono);
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+    .field dd.phone-num { color: var(--accent-ink); }
+    .field.is-accent { background: var(--surface); }
+    .empty {
+      padding: 30px 18px;
+      text-align: center;
+      color: var(--ink-soft);
+      border: 1px dashed var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+    }
+    .empty strong { display: block; color: var(--ink); font-weight: 600; margin-bottom: 4px; }
+    .empty span { font-size: 13px; }
+    .error-box {
+      border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--line));
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-radius: var(--radius-sm);
+      padding: 13px 14px;
+      font-size: 13.5px;
+      overflow-wrap: anywhere;
+    }
+    .error-box strong { display: block; margin-bottom: 2px; }
+
+    details.raw {
+      margin-top: 14px;
+      border-top: 1px dashed var(--line);
+      padding-top: 11px;
+    }
+    details.raw summary {
+      cursor: pointer;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      user-select: none;
+      border-radius: 6px;
+      padding: 2px 0;
+    }
+    details.raw summary:hover { color: var(--accent-ink); }
+    details.raw summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    pre.json {
+      margin: 10px 0 0;
+      padding: 12px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      font: 12px/1.55 var(--mono);
+      max-height: 340px;
+      overflow: auto;
+      tab-size: 2;
+    }
+    .hint-line {
+      font-size: 12px;
+      color: var(--ink-faint);
+      margin: 12px 0 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="top">
+      <div class="mark" aria-hidden="true">@</div>
+      <div class="titles">
+        <h1>address-extract <span style="color: var(--ink-faint); font-weight: 500">/ playground</span></h1>
+        <p>Dowolny tekst → imiona, telefony i ustrukturyzowane adresy. Model działa lokalnie (CPU).</p>
+      </div>
+      <div class="status" id="status" data-state="idle" aria-hidden="true">
+        <span class="dot"></span>
+        <span id="status-text">gotowy</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="panel" aria-labelledby="input-title">
+        <div class="panel-head">
+          <h2 id="input-title">Tekst wejściowy</h2>
+          <span class="spacer"></span>
+          <button type="button" class="ghost" id="clear-btn">Wyczyść</button>
+        </div>
+        <div class="panel-body">
+          <label class="field-label" for="input">Wklej stopkę, formularz, JSON-LD, cokolwiek…</label>
+          <textarea id="input" spellcheck="false" autocomplete="off" autocapitalize="off"
+            placeholder="np.&#10;Jan Kowalski&#10;ul. Polna 5 m. 2&#10;31-001 Kraków&#10;tel. 601 234 567"></textarea>
+          <div class="editor-foot">
+            <span><kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>Enter</kbd> — od razu</span>
+            <span class="spacer"></span>
+            <span id="char-count">0 znaków</span>
+          </div>
+          <div class="examples">
+            <p>Albo wczytaj przykład:</p>
+            <div class="chips" id="examples"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel results-panel" id="results-panel" aria-labelledby="results-title" aria-busy="false">
+        <div class="panel-head">
+          <h2 id="results-title">Wyniki</h2>
+          <span class="count" id="record-count" aria-hidden="true">—</span>
+          <span class="spacer"></span>
+          <span class="copy-row">
+            <span class="copied" id="copied" aria-hidden="true">Skopiowano ✓</span>
+            <button type="button" class="ghost" id="copy-btn" disabled>Kopiuj JSON</button>
+          </span>
+        </div>
+        <div class="panel-body">
+          <div id="results" class="records" aria-live="off">
+            <div class="empty">
+              <strong>Tu pojawią się rekordy</strong>
+              <span>Wpisz tekst po lewej — analiza uruchamia się automatycznie.</span>
+            </div>
+          </div>
+          <details class="raw" id="raw-details" hidden>
+            <summary>Surowy JSON</summary>
+            <pre class="json" id="raw-json"></pre>
+          </details>
+          <p class="hint-line">Analiza startuje 100 ms po ostatniej zmianie tekstu; jeśli model jest zajęty, kolejne żądanie czeka na zakończenie poprzedniego.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- single polite live region for result announcements + single assertive for errors -->
+  <div id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <div id="alert" class="sr-only" role="alert" aria-atomic="true"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const API_URL = '/api/extract';
+      const DEBOUNCE_MS = 100;
+      const REQUEST_TIMEOUT_MS = 20000;
+
+      const EXAMPLES = [
+        {
+          label: 'PL stopka',
+          text: 'Acme Sp. z o.o.\nul. Marszałkowska 12/3\n00-001 Warszawa\ntel. +48 22 123 45 67, kom. 601 234 567\nNIP: 525-000-00-00'
+        },
+        {
+          label: 'JSON-LD',
+          text: '{"@context":"https://schema.org","@type":"Organization","name":"Muster GmbH","address":{"@type":"PostalAddress","streetAddress":"Bahnhofstraße 12","postalCode":"10115","addressLocality":"Berlin","addressCountry":"DE"},"telephone":"+49 30 1234567"}'
+        },
+        {
+          label: 'US form',
+          text: 'John Smith\n123 Main Street, Apt 4B\nSpringfield, IL 62704\n(217) 555-0123'
+        },
+        {
+          label: 'UA',
+          text: 'ТОВ «Приклад»\nвул. Хрещатик 22, офіс 5\n01001 Київ\nТел.: +380 44 123 45 67'
+        },
+        {
+          label: 'Dwa adresy',
+          text: 'Siedziba: ul. Długa 1, 80-827 Gdańsk; Oddział: ul. Krótka 2, 81-001 Gdynia.\nTel. 58 301 02 03 (centrala), fax 58 301 02 04.'
+        },
+        {
+          label: 'Negatyw',
+          text: 'Zamówienie nr 2024/05/12345 z dnia 12.05.2024\nWartość: 1 234,56 zł\nNIP: 1234567890, REGON: 123456789\nDziękujemy za zakupy!'
+        }
+      ];
+
+      const GROUPS = [
+        {
+          title: 'Osoba',
+          fields: [
+            ['firstName', 'Imię'],
+            ['lastName', 'Nazwisko']
+          ]
+        },
+        {
+          title: 'Telefon',
+          fields: [
+            ['phoneNumber', 'Numer (E.164)'],
+            ['phoneNumbers', 'Wszystkie numery'],
+            ['phoneCountryCode', 'Kierunkowy'],
+            ['phoneType', 'Typ']
+          ]
+        },
+        {
+          title: 'Adres',
+          fields: [
+            ['street', 'Ulica'],
+            ['house', 'Nr domu'],
+            ['flat', 'Nr lokalu'],
+            ['postCode', 'Kod pocztowy'],
+            ['city', 'Miasto'],
+            ['region', 'Region'],
+            ['country', 'Kraj'],
+            ['countryCode', 'Kod kraju']
+          ]
+        }
+      ];
+
+      const PHONE_TYPES = {
+        landline: 'stacjonarny',
+        mobile: 'komórka',
+        landline_or_mobile: 'stacjonarny / komórka',
+        toll_free: 'numer bezpłatny',
+        premium_rate: 'numer premium',
+        shared_cost: 'współdzielony koszt',
+        voip: 'VoIP',
+        personal_number: 'numer osobisty',
+        pager: 'pager',
+        uan: 'UAN',
+        voicemail: 'poczta głosowa',
+        unknown: 'nieznany'
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const textarea = $('input');
+      const statusEl = $('status');
+      const statusTextEl = $('status-text');
+      const charCountEl = $('char-count');
+      const recordCountEl = $('record-count');
+      const resultsEl = $('results');
+      const resultsPanel = $('results-panel');
+      const rawDetails = $('raw-details');
+      const rawJsonEl = $('raw-json');
+      const copyBtn = $('copy-btn');
+      const copiedEl = $('copied');
+      const announcer = $('announcer');
+      const alertRegion = $('alert');
+
+      // ---- request scheduling state ----
+      let inputVersion = 0;   // increments on every text change
+      let pending = false;    // text changed since the last request started
+      let inFlight = false;   // a fetch is currently running
+      let timer = null;
+      let lastInputAt = 0;    // performance.now() of the last edit
+      let lastData = null;    // last rendered server response
+
+      // ---- status (visual pill is aria-hidden; announcements go via live regions) ----
+      function setStatus(state, text) {
+        statusEl.dataset.state = state;
+        statusTextEl.textContent = text;
+      }
+
+      function pluralRecords(n) {
+        if (n === 1) return '1 rekord';
+        const mod10 = n % 10;
+        const mod100 = n % 100;
+        if (mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) return `${n} rekordy`;
+        return `${n} rekordów`;
+      }
+
+      function setBusy(busy) {
+        resultsPanel.setAttribute('aria-busy', busy ? 'true' : 'false');
+        if (busy) setStatus('busy', 'analizuję…');
+      }
+
+      // ---- DOM helpers (textContent only: never innerHTML with model/user text) ----
+      function make(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      function fieldValue(record, key) {
+        const value = record[key];
+        if (value === null || value === undefined) return null;
+        if (Array.isArray(value)) {
+          const items = value.filter((v) => v !== null && v !== undefined && v !== '');
+          if (items.length === 0) return null;
+          if (key === 'phoneNumbers' && items.length < 2) return null; // phoneNumber already shown
+          return items.join('  ·  ');
+        }
+        const s = String(value);
+        return s.trim() === '' ? null : s;
+      }
+
+      function describeRecord(record) {
+        const parts = [];
+        const name = [record.firstName, record.lastName].filter(Boolean).join(' ');
+        if (name) parts.push(name);
+        if (record.phoneNumber) parts.push(record.phoneNumber);
+        const city = record.city || record.postCode;
+        if (record.street || city) parts.push([record.street, record.house, city].filter(Boolean).join(' '));
+        return parts.length ? parts.join(' · ') : 'brak pól';
+      }
+
+      function renderRecords(records) {
+        const cards = records.map((record, index) => {
+          const article = make('article', 'record');
+
+          const head = make('div', 'record-head');
+          head.append(make('span', 'idx', `#${index + 1}`));
+          head.append(make('span', 'summary', describeRecord(record)));
+          article.append(head);
+
+          const body = make('dl', 'record-body');
+          for (const group of GROUPS) {
+            for (const [key, label] of group.fields) {
+              let value = fieldValue(record, key);
+              if (value === null) continue;
+              if (key === 'phoneType' && PHONE_TYPES[value]) value = `${PHONE_TYPES[value]} (${value})`;
+              const wrap = make('div', key === 'phoneNumber' ? 'field is-accent' : 'field');
+              wrap.append(make('dt', '', label));
+              const dd = make('dd', key === 'phoneNumber' ? 'phone-num' : '', value);
+              wrap.append(dd);
+              body.append(wrap);
+            }
+          }
+          article.append(body);
+          return article;
+        });
+
+        if (cards.length === 0) {
+          const empty = make('div', 'empty');
+          empty.append(make('strong', '', 'Brak danych teleadresowych'));
+          empty.append(make('span', '', 'Model nie znalazł imion, telefonów ani adresów w tym tekście. To poprawny wynik np. dla faktur i ogłoszeń.'));
+          resultsEl.replaceChildren(empty);
+        } else {
+          resultsEl.replaceChildren(...cards);
+        }
+      }
+
+      function renderResponse(data) {
+        lastData = data;
+        const records = Array.isArray(data.records) ? data.records : [];
+        renderRecords(records);
+
+        recordCountEl.textContent = records.length === 0 ? '0' : String(records.length);
+        rawJsonEl.textContent = JSON.stringify(records, null, 2);
+        rawDetails.hidden = false;
+        copyBtn.disabled = false;
+
+        const statusText = `${pluralRecords(records.length)} · ${Math.round(data.elapsedMs)} ms`;
+        setStatus('done', statusText);
+        announcer.textContent = `Gotowe. ${statusText}.`;
+      }
+
+      function renderEmptyInput() {
+        lastData = null;
+        resultsPanel.setAttribute('aria-busy', 'false');
+        setStatus('idle', 'gotowy');
+        recordCountEl.textContent = '—';
+        rawDetails.hidden = true;
+        rawDetails.open = false;
+        rawJsonEl.textContent = '';
+        copyBtn.disabled = true;
+        const empty = make('div', 'empty');
+        empty.append(make('strong', '', 'Tu pojawią się rekordy'));
+        empty.append(make('span', '', 'Wpisz tekst po lewej — analiza uruchamia się automatycznie.'));
+        resultsEl.replaceChildren(empty);
+        announcer.textContent = 'Pole tekstu jest puste.';
+      }
+
+      function renderError(error) {
+        const message = error instanceof Error ? error.message : String(error);
+        const box = make('div', 'error-box');
+        box.append(make('strong', '', 'Nie udało się przetworzyć tekstu'));
+        box.append(document.createTextNode(message));
+        resultsEl.replaceChildren(box);
+        recordCountEl.textContent = '—';
+        copyBtn.disabled = true;
+        setStatus('error', 'błąd');
+        alertRegion.textContent = `Błąd analizy: ${message}`;
+      }
+
+      // ---- core: 100 ms debounce after the last edit, one request at a time ----
+      function scheduleRun(delay) {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          timer = null;
+          void run();
+        }, Math.max(0, delay));
+      }
+
+      function onEdited() {
+        pending = true;
+        inputVersion += 1;
+        lastInputAt = performance.now();
+        scheduleRun(DEBOUNCE_MS);
+      }
+
+      async function run(force = false) {
+        if (inFlight) return;          // a request is running; its `finally` reschedules
+        if (!pending && !force) return;
+        if (!force) {
+          const remaining = DEBOUNCE_MS - (performance.now() - lastInputAt);
+          if (remaining > 0) {         // still typing: wait for the quiet period
+            scheduleRun(remaining);
+            return;
+          }
+        }
+        pending = false;
+
+        const text = textarea.value;
+        const version = inputVersion;
+        if (text.trim() === '') {
+          renderEmptyInput();
+          return;
+        }
+
+        inFlight = true;
+        setBusy(true);
+
+        try {
+          const response = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text }),
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+          });
+          let payload = null;
+          try {
+            payload = await response.json();
+          } catch {
+            payload = null;
+          }
+          if (!response.ok) {
+            const detail = payload && typeof payload.error === 'string' ? payload.error : `HTTP ${response.status}`;
+            throw new Error(detail);
+          }
+          if (payload === null) throw new Error('Nieprawidłowa odpowiedź serwera');
+          // ignore stale answers: the user kept typing while the model was working
+          if (version === inputVersion) {
+            renderResponse(payload);
+          }
+        } catch (error) {
+          if (version === inputVersion) {
+            if (error instanceof DOMException && error.name === 'TimeoutError') {
+              renderError(new Error('Serwer nie odpowiedział w ciągu 20 s. Spróbuj krótszego tekstu.'));
+            } else if (error instanceof TypeError) {
+              renderError(new Error('Brak połączenia z lokalnym serwerem (czy uruchomienie web/server.py nadal działa?).'));
+            } else {
+              renderError(error);
+            }
+          }
+        } finally {
+          inFlight = false;
+          if (pending) {
+            // the text changed while the model was working: analyze the latest
+            // value once the 100 ms quiet period after the last keystroke passes
+            const remaining = DEBOUNCE_MS - (performance.now() - lastInputAt);
+            scheduleRun(remaining);
+            if (statusEl.dataset.state === 'busy') setStatus('idle', 'pisanie…');
+          } else {
+            resultsPanel.setAttribute('aria-busy', 'false');
+            if (statusEl.dataset.state === 'busy') setStatus('idle', 'gotowy');
+          }
+        }
+      }
+
+      function updateCharCount() {
+        const n = textarea.value.length;
+        charCountEl.textContent = n === 1 ? '1 znak' : `${n.toLocaleString('pl-PL')} znaków`;
+      }
+
+      // ---- events ----
+      textarea.addEventListener('input', () => {
+        updateCharCount();
+        if (!inFlight) setStatus('idle', 'pisanie…');
+        onEdited();
+      });
+
+      textarea.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+          event.preventDefault();
+          clearTimeout(timer);
+          timer = null;
+          pending = true;
+          inputVersion += 1;
+          void run(true);
+        }
+      });
+
+      $('clear-btn').addEventListener('click', () => {
+        textarea.value = '';
+        updateCharCount();
+        clearTimeout(timer);
+        timer = null;
+        pending = false;
+        inputVersion += 1;
+        renderEmptyInput();
+        textarea.focus();
+      });
+
+      copyBtn.addEventListener('click', async () => {
+        if (!lastData) return;
+        const json = JSON.stringify(lastData.records, null, 2);
+        try {
+          await navigator.clipboard.writeText(json);
+          copiedEl.classList.add('show');
+          setTimeout(() => copiedEl.classList.remove('show'), 1600);
+        } catch {
+          // fallback: select the raw JSON so the user can copy manually
+          rawDetails.open = true;
+          const range = document.createRange();
+          range.selectNodeContents(rawJsonEl);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+        }
+      });
+
+      // example chips
+      const examplesEl = $('examples');
+      const chipButtons = EXAMPLES.map((example) => {
+        const btn = make('button', '', example.label);
+        btn.type = 'button';
+        btn.setAttribute('aria-label', `Wczytaj przykład: ${example.label}`);
+        btn.addEventListener('click', () => {
+          textarea.value = example.text;
+          updateCharCount();
+          clearTimeout(timer);
+          timer = null;
+          pending = true;
+          inputVersion += 1;
+          textarea.focus();
+          void run(true);
+        });
+        return btn;
+      });
+      examplesEl.replaceChildren(...chipButtons);
+
+      // ---- initial state ----
+      textarea.value = 'Jan Kowalski\nul. Polna 5 m. 2\n31-001 Kraków\ntel. 601 234 567';
+      updateCharCount();
+      pending = true;
+      inputVersion += 1;
+      void run(true);
+    })();
+  </script>
+</body>
+</html>

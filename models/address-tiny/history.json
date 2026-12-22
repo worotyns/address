@@ -1,0 +1,354 @@
+[
+  {
+    "epoch": 1,
+    "train_nll": 0.724720853281782,
+    "dev": {
+      "f1": 0.8707,
+      "precision": 0.8722,
+      "recall": 0.8693,
+      "per_type": {
+        "CITY": 0.8875,
+        "COUNTRY": 0.8303,
+        "COUNTRY_CODE": 0.9307,
+        "FIRST_NAME": 0.8979,
+        "FLAT": 0.7101,
+        "HOUSE": 0.8668,
+        "LAST_NAME": 0.8086,
+        "PHONE": 0.9431,
+        "POSTCODE": 0.9246,
+        "REGION": 0.7568,
+        "STREET": 0.8408
+      }
+    }
+  },
+  {
+    "epoch": 2,
+    "train_nll": 0.11356527188872086,
+    "dev": {
+      "f1": 0.9568,
+      "precision": 0.9536,
+      "recall": 0.96,
+      "per_type": {
+        "CITY": 0.9559,
+        "COUNTRY": 0.9659,
+        "COUNTRY_CODE": 0.9827,
+        "FIRST_NAME": 0.9705,
+        "FLAT": 0.9496,
+        "HOUSE": 0.9663,
+        "LAST_NAME": 0.8934,
+        "PHONE": 0.9691,
+        "POSTCODE": 0.9867,
+        "REGION": 0.9193,
+        "STREET": 0.9459
+      }
+    }
+  },
+  {
+    "epoch": 3,
+    "train_nll": 0.056718239372477254,
+    "dev": {
+      "f1": 0.9716,
+      "precision": 0.9715,
+      "recall": 0.9717,
+      "per_type": {
+        "CITY": 0.9729,
+        "COUNTRY": 0.9861,
+        "COUNTRY_CODE": 0.9876,
+        "FIRST_NAME": 0.9774,
+        "FLAT": 0.9549,
+        "HOUSE": 0.9743,
+        "LAST_NAME": 0.9391,
+        "PHONE": 0.9729,
+        "POSTCODE": 0.9933,
+        "REGION": 0.9489,
+        "STREET": 0.9653
+      }
+    }
+  },
+  {
+    "epoch": 4,
+    "train_nll": 0.03665873444480623,
+    "dev": {
+      "f1": 0.9773,
+      "precision": 0.9762,
+      "recall": 0.9785,
+      "per_type": {
+        "CITY": 0.9749,
+        "COUNTRY": 0.9941,
+        "COUNTRY_CODE": 0.9851,
+        "FIRST_NAME": 0.9831,
+        "FLAT": 0.9689,
+        "HOUSE": 0.9821,
+        "LAST_NAME": 0.9579,
+        "PHONE": 0.971,
+        "POSTCODE": 0.9924,
+        "REGION": 0.9535,
+        "STREET": 0.9774
+      }
+    }
+  },
+  {
+    "epoch": 5,
+    "train_nll": 0.026943999075112825,
+    "dev": {
+      "f1": 0.9818,
+      "precision": 0.9811,
+      "recall": 0.9825,
+      "per_type": {
+        "CITY": 0.9839,
+        "COUNTRY": 0.9941,
+        "COUNTRY_CODE": 0.9851,
+        "FIRST_NAME": 0.9887,
+        "FLAT": 0.9716,
+        "HOUSE": 0.9802,
+        "LAST_NAME": 0.9705,
+        "PHONE": 0.9739,
+        "POSTCODE": 0.9952,
+        "REGION": 0.9691,
+        "STREET": 0.9801
+      }
+    }
+  },
+  {
+    "epoch": 6,
+    "train_nll": 0.019948122086637515,
+    "dev": {
+      "f1": 0.9843,
+      "precision": 0.9837,
+      "recall": 0.985,
+      "per_type": {
+        "CITY": 0.9848,
+        "COUNTRY": 0.996,
+        "COUNTRY_CODE": 0.99,
+        "FIRST_NAME": 0.983,
+        "FLAT": 0.9742,
+        "HOUSE": 0.9841,
+        "LAST_NAME": 0.9773,
+        "PHONE": 0.9758,
+        "POSTCODE": 0.9971,
+        "REGION": 0.9714,
+        "STREET": 0.9862
+      }
+    }
+  },
+  {
+    "epoch": 7,
+    "train_nll": 0.016743025742471218,
+    "dev": {
+      "f1": 0.9868,
+      "precision": 0.9855,
+      "recall": 0.9881,
+      "per_type": {
+        "CITY": 0.9865,
+        "COUNTRY": 0.994,
+        "COUNTRY_CODE": 0.9876,
+        "FIRST_NAME": 0.9873,
+        "FLAT": 0.9843,
+        "HOUSE": 0.9901,
+        "LAST_NAME": 0.983,
+        "PHONE": 0.9768,
+        "POSTCODE": 0.9981,
+        "REGION": 0.974,
+        "STREET": 0.987
+      }
+    }
+  },
+  {
+    "epoch": 8,
+    "train_nll": 0.014379545153326732,
+    "dev": {
+      "f1": 0.988,
+      "precision": 0.9878,
+      "recall": 0.9881,
+      "per_type": {
+        "CITY": 0.9932,
+        "COUNTRY": 0.996,
+        "COUNTRY_CODE": 0.99,
+        "FIRST_NAME": 0.9957,
+        "FLAT": 0.9817,
+        "HOUSE": 0.9871,
+        "LAST_NAME": 0.9775,
+        "PHONE": 0.9778,
+        "POSTCODE": 0.9981,
+        "REGION": 0.9787,
+        "STREET": 0.9861
+      }
+    }
+  },
+  {
+    "epoch": 9,
+    "train_nll": 0.01286636353247462,
+    "dev": {
+      "f1": 0.9888,
+      "precision": 0.9883,
+      "recall": 0.9892,
+      "per_type": {
+        "CITY": 0.9874,
+        "COUNTRY": 0.9901,
+        "COUNTRY_CODE": 0.9899,
+        "FIRST_NAME": 0.9943,
+        "FLAT": 0.9869,
+        "HOUSE": 0.9931,
+        "LAST_NAME": 0.9858,
+        "PHONE": 0.9768,
+        "POSTCODE": 0.9981,
+        "REGION": 0.9762,
+        "STREET": 0.9914
+      }
+    }
+  },
+  {
+    "epoch": 10,
+    "train_nll": 0.01171122454825115,
+    "dev": {
+      "f1": 0.9908,
+      "precision": 0.9909,
+      "recall": 0.9906,
+      "per_type": {
+        "CITY": 0.9949,
+        "COUNTRY": 0.9941,
+        "COUNTRY_CODE": 0.9899,
+        "FIRST_NAME": 0.9915,
+        "FLAT": 0.9869,
+        "HOUSE": 0.9931,
+        "LAST_NAME": 0.9886,
+        "PHONE": 0.9768,
+        "POSTCODE": 0.999,
+        "REGION": 0.9835,
+        "STREET": 0.9931
+      }
+    }
+  },
+  {
+    "epoch": 11,
+    "train_nll": 0.010351716149400206,
+    "dev": {
+      "f1": 0.9903,
+      "precision": 0.9902,
+      "recall": 0.9904,
+      "per_type": {
+        "CITY": 0.9949,
+        "COUNTRY": 0.996,
+        "COUNTRY_CODE": 0.995,
+        "FIRST_NAME": 0.9915,
+        "FLAT": 0.9869,
+        "HOUSE": 0.9912,
+        "LAST_NAME": 0.9886,
+        "PHONE": 0.9758,
+        "POSTCODE": 0.9981,
+        "REGION": 0.981,
+        "STREET": 0.9914
+      }
+    }
+  },
+  {
+    "epoch": 12,
+    "train_nll": 0.009698147812432193,
+    "dev": {
+      "f1": 0.9909,
+      "precision": 0.9907,
+      "recall": 0.9911,
+      "per_type": {
+        "CITY": 0.9941,
+        "COUNTRY": 0.996,
+        "COUNTRY_CODE": 0.995,
+        "FIRST_NAME": 0.9957,
+        "FLAT": 0.9844,
+        "HOUSE": 0.9931,
+        "LAST_NAME": 0.9872,
+        "PHONE": 0.9778,
+        "POSTCODE": 0.999,
+        "REGION": 0.981,
+        "STREET": 0.9914
+      }
+    }
+  },
+  {
+    "epoch": 13,
+    "train_nll": 0.009023133413915701,
+    "dev": {
+      "f1": 0.9912,
+      "precision": 0.9911,
+      "recall": 0.9913,
+      "per_type": {
+        "CITY": 0.9949,
+        "COUNTRY": 0.9941,
+        "COUNTRY_CODE": 0.9925,
+        "FIRST_NAME": 0.9957,
+        "FLAT": 0.9895,
+        "HOUSE": 0.9941,
+        "LAST_NAME": 0.9886,
+        "PHONE": 0.9778,
+        "POSTCODE": 0.9981,
+        "REGION": 0.9835,
+        "STREET": 0.9914
+      }
+    }
+  },
+  {
+    "epoch": 14,
+    "train_nll": 0.008918609539482822,
+    "dev": {
+      "f1": 0.9913,
+      "precision": 0.9913,
+      "recall": 0.9913,
+      "per_type": {
+        "CITY": 0.9949,
+        "COUNTRY": 0.996,
+        "COUNTRY_CODE": 0.995,
+        "FIRST_NAME": 0.9972,
+        "FLAT": 0.9869,
+        "HOUSE": 0.9931,
+        "LAST_NAME": 0.9886,
+        "PHONE": 0.9778,
+        "POSTCODE": 0.9981,
+        "REGION": 0.9835,
+        "STREET": 0.9914
+      }
+    }
+  },
+  {
+    "epoch": 15,
+    "train_nll": 0.008740290125059162,
+    "dev": {
+      "f1": 0.9912,
+      "precision": 0.9913,
+      "recall": 0.9911,
+      "per_type": {
+        "CITY": 0.9949,
+        "COUNTRY": 0.996,
+        "COUNTRY_CODE": 0.995,
+        "FIRST_NAME": 0.9972,
+        "FLAT": 0.9869,
+        "HOUSE": 0.9931,
+        "LAST_NAME": 0.9886,
+        "PHONE": 0.9768,
+        "POSTCODE": 0.9981,
+        "REGION": 0.9835,
+        "STREET": 0.9914
+      }
+    }
+  },
+  {
+    "epoch": 16,
+    "train_nll": 0.008747071466170885,
+    "dev": {
+      "f1": 0.9913,
+      "precision": 0.9913,
+      "recall": 0.9913,
+      "per_type": {
+        "CITY": 0.9949,
+        "COUNTRY": 0.996,
+        "COUNTRY_CODE": 0.995,
+        "FIRST_NAME": 0.9972,
+        "FLAT": 0.9869,
+        "HOUSE": 0.9931,
+        "LAST_NAME": 0.9886,
+        "PHONE": 0.9778,
+        "POSTCODE": 0.9981,
+        "REGION": 0.9835,
+        "STREET": 0.9914
+      }
+    }
+  }
+]

@@ -1,0 +1,65 @@
+model: TinyAddressModel
+examples=1200 time=5.1s (4.2 ms/example) records pred/gold=1498/1418
+
+== Single-record examples: field P/R/F1 ==
+  firstName      P=0.993 R=0.977 F1=0.985  (tp=422 fp=3 fn=10)
+  lastName       P=0.995 R=0.975 F1=0.985  (tp=421 fp=2 fn=11)
+  phoneNumber    P=0.940 R=0.930 F1=0.935  (tp=489 fp=31 fn=37)
+  street         P=0.994 R=0.985 F1=0.990  (tp=669 fp=4 fn=10)
+  house          P=0.984 R=0.968 F1=0.976  (tp=657 fp=11 fn=22)
+  flat           P=0.969 R=0.956 F1=0.962  (tp=217 fp=7 fn=10)
+  postCode       P=0.994 R=0.981 F1=0.988  (tp=679 fp=4 fn=13)
+  city           P=0.985 R=0.975 F1=0.980  (tp=673 fp=10 fn=17)
+  region         P=0.976 R=0.944 F1=0.960  (tp=204 fp=5 fn=12)
+  countryCode    P=0.673 R=0.998 F1=0.804  (tp=531 fp=258 fn=1)
+  __overall__    P=0.937 R=0.972 F1=0.954  (tp=4962 fp=335 fn=143)
+
+== All gold records: field P/R/F1 ==
+  firstName      P=0.902 R=0.896 F1=0.899
+  lastName       P=0.909 R=0.897 F1=0.903
+  phoneNumber    P=0.872 R=0.869 F1=0.870
+  street         P=0.964 R=0.976 F1=0.970
+  house          P=0.953 R=0.962 F1=0.958
+  flat           P=0.931 R=0.942 F1=0.937
+  postCode       P=0.976 R=0.984 F1=0.980
+  city           P=0.969 R=0.980 F1=0.974
+  region         P=0.929 R=0.917 F1=0.923
+  countryCode    P=0.689 R=0.998 F1=0.815
+  __overall__    P=0.904 R=0.950 F1=0.927
+
+Exact full-record match (strict): 728/1418 (51.3%)
+Exact full-record match (ignoring extra inferred countryCode): 1016/1418 (71.7%)
+countryCode recall when mentioned: 914/916 (99.8%); extra inferred on gold-missing records: 413
+Phone-number list exact match: P=0.767 R=0.764 F1=0.765
+Negative examples with any false positive: 1/106
+
+== Entity span metrics ==
+  overall P=0.9886 R=0.9893 F1=0.9890
+  CITY           P=0.989 R=0.985 F1=0.987
+  COUNTRY        P=0.998 R=0.992 F1=0.995
+  COUNTRY_CODE   P=0.981 R=0.994 F1=0.987
+  FIRST_NAME     P=0.990 R=0.992 F1=0.991
+  FLAT           P=0.975 R=0.991 F1=0.983
+  HOUSE          P=0.990 R=0.993 F1=0.991
+  LAST_NAME      P=0.986 R=0.994 F1=0.990
+  PHONE          P=0.978 R=0.978 F1=0.978
+  POSTCODE       P=0.998 R=0.997 F1=0.997
+  REGION         P=0.987 R=0.969 F1=0.978
+  STREET         P=0.993 R=0.993 F1=0.993
+  per mode:
+    form      F1=0.9842 (gold=1489)
+    free      F1=0.9796 (gold=1836)
+    json      F1=0.9934 (gold=1436)
+    jsonld    F1=0.9955 (gold=1668)
+    mixed     F1=0.9895 (gold=2342)
+    negative  F1=0.0000 (gold=0)
+
+Saved -> eval/results.json
+
+== Sample errors ==
+MODE: [ |   { |     "email": "info@example80.com", |     "adres": { |       "rue": "Place Leroy", |       "addressCountryCode": "FR", |       "nr_lokalu": "46", |       "mesto": "Paris 12e Arrondissement", |       "code_postal": "30170", |       "streetNumber": "87", |       "wojewodztwo": "Pays de la Loire" |     }, |     "companyName": "Industries Prime SARL", |     "contactPhone": "01 23 45 93 24" |   }, |   { |     "telefon": "+45
+  pred: {'firstName': 'Lene', 'lastName': 'Andersen', 'phoneNumber': '+33123459324', 'phoneNumbers': ['+33123459324', '+4534412550'], 'phoneCountryCode': '+33', 'phoneType': 'landline', 'street': 'Place Leroy', 'house': '87', 'flat': '46', 'postCode': '30170', 'zipCode': '30170', 'city': 'Paris 12e Arrondissement', 'region': 'Pays de la Loire', 'country': 'France', 'countryCode': 'FR'}
+  gold: {'firstName': None, 'lastName': None, 'street': 'Place Leroy', 'house': '87', 'flat': '46', 'postCode': '30170', 'city': 'Paris 12e Arrondissement', 'region': 'Pays de la Loire', 'country': 'France', 'countryCode': 'FR', 'phoneNumber': '+33123459324', 'phoneNumbers': ['+33123459324'], 'zipCode': '30170'}
+MODE: [ |     { |         "givenName": "Sarah", |         "address": "N Carter Road 8594, Huddersfield WC8H 7LT, Northern Ireland", |         "familyName": "BROWN", |         "telephone": "+44 121 232 8248", |         "vatID": "PL2779838273", |         "url": "https://example14.pl" |     }, |     { |         "vatID": "PL3832555581", |         "adres": { |             "rue": "E St. Mary's Cir", |             "house": "2367", |     
+  pred: {'firstName': None, 'lastName': None, 'phoneNumber': '+12015554083', 'phoneNumbers': ['+12015554083', '+12015514379'], 'phoneCountryCode': '+1', 'phoneType': 'landline_or_mobile', 'street': "E St. Mary's Cir", 'house': '2367', 'flat': None, 'postCode': '66 976', 'zipCode': '66 976', 'city': 'West Raleigh', 'region': 'OR', 'country': 'United Kingdom', 'countryCode': 'GB'}
+  gold: {'firstName': None, 'lastName': None, 'street': "E St. Mary's Cir", 'house': '2367', 'flat': None, 'postCode': '66976', 'city': 'WEST RALEIGH', 'region': 'OR', 'country': None, 'countryCode': None, 'phoneNumber': '+12015554083', 'phoneNumbers': ['+12015554083', '+12015514379'], 'zipCode': '66976'}
